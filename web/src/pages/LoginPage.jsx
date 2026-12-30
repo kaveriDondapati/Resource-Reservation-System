@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const next = location.state?.from || '/'
+  const next = location.state?.from || '/dashboard'
 
   if (session) {
     return <Navigate to={next} replace />

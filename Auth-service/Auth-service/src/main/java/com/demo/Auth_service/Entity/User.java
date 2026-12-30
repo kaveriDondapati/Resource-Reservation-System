@@ -23,6 +23,18 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(length = 50)
+    private String firstName;
+
+    @Column(length = 50)
+    private String lastName;
+
+    @Column(length = 16)
+    private String phone;
+
+    @Column(unique = true, length = 120)
+    private String email;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;

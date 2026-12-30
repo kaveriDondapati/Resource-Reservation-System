@@ -56,7 +56,7 @@ Invoke-RestMethod http://localhost:8080/api/resources
 
 $admin = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType "application/json" -Body '{"username":"admin","password":"Admin@123"}'
 
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/register -ContentType "application/json" -Body '{"username":"ada","password":"Secret@12"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/register -ContentType "application/json" -Body '{"firstName":"Ada","lastName":"Lovelace","phone":"9876543210","email":"ada@example.com","username":"ada","password":"Secret@12"}'
 
 $user = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType "application/json" -Body '{"username":"ada","password":"Secret@12"}'
 

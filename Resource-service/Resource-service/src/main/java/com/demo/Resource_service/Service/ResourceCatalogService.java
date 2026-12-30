@@ -4,15 +4,13 @@ import com.demo.Resource_service.Dto.ResourceRequest;
 import com.demo.Resource_service.Dto.ResourceResponse;
 import com.demo.Resource_service.Entity.BookableResource;
 import com.demo.Resource_service.Repository.ResourceRepository;
-import com.demo.Resource_service.Security.JwtPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -23,9 +21,6 @@ public class ResourceCatalogService {
 
     @Transactional(readOnly = true)
     public List<ResourceResponse> list(boolean includeInactive) {
-        if (includeInactive && !isAdmin()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can include inactive resources");
-        }
         List<BookableResource> resources = includeInactive
                 ? resourceRepository.findAllByOrderByNameAsc()
                 : resourceRepository.findByActiveTrueOrderByNameAsc();
@@ -42,7 +37,7 @@ public class ResourceCatalogService {
         BookableResource resource = new BookableResource();
         apply(resource, request);
         resource.setActive(true);
-        return ResourceResponse.from(resourceRepository.save(resource));
+        return ResourceResponse.from(resourceRepository.saveAndFlush(resource));
     }
 
     @Transactional
@@ -52,6 +47,13 @@ public class ResourceCatalogService {
         if (request.getActive() != null) {
             resource.setActive(request.getActive());
         }
+        return ResourceResponse.from(resourceRepository.saveAndFlush(resource));
+    }
+
+    @Transactional
+    public ResourceResponse updateHourlyRate(Long id, BigDecimal hourlyRate) {
+        BookableResource resource = find(id);
+        resource.setHourlyRate(hourlyRate);
         return ResourceResponse.from(resourceRepository.save(resource));
     }
 
@@ -60,6 +62,13 @@ public class ResourceCatalogService {
         BookableResource resource = find(id);
         resource.setActive(false);
         resourceRepository.save(resource);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        BookableResource resource = find(id);
+        resourceRepository.delete(resource);
+        resourceRepository.flush();
     }
 
     private BookableResource find(Long id) {
@@ -73,12 +82,12 @@ public class ResourceCatalogService {
         resource.setLocation(request.getLocation().trim());
         resource.setCapacity(request.getCapacity());
         resource.setDescription(request.getDescription());
+        resource.setImageUrl(request.getImageUrl());
+        if (request.getHourlyRate() != null) {
+            resource.setHourlyRate(request.getHourlyRate());
+        } else if (resource.getId() == null) {
+            resource.setHourlyRate(BigDecimal.ZERO);
+        }
     }
 
-    private boolean isAdmin() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null
-                && authentication.getPrincipal() instanceof JwtPrincipal principal
-                && "ADMIN".equals(principal.role());
-    }
 }

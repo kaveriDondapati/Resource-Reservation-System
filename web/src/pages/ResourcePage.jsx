@@ -3,13 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import Banner from '../components/Banner.jsx'
-import { formatWhen, nextHourRange, toApiDateTime, toDateTimeInput, typeLabel } from '../format.js'
+import AssetSidebar from '../components/AssetSidebar.jsx'
+import { nextHourRange, toApiDateTime, typeLabel } from '../format.js'
 
-export default function ResourcePage() {
+export default function ResourcePage({ publicView = false }) {
   const { id } = useParams()
   const { session } = useAuth()
   const [resource, setResource] = useState(null)
-  const [schedule, setSchedule] = useState([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
@@ -46,29 +46,6 @@ export default function ResourcePage() {
     }
   }, [id])
 
-  useEffect(() => {
-    if (!session) {
-      setSchedule([])
-      return undefined
-    }
-    let ignore = false
-    const from = toApiDateTime(toDateTimeInput(new Date()))
-    api(`/api/reservations/resource/${id}?from=${encodeURIComponent(from)}`, { token: session.token })
-      .then((data) => {
-        if (!ignore) {
-          setSchedule(data)
-        }
-      })
-      .catch(() => {
-        if (!ignore) {
-          setSchedule([])
-        }
-      })
-    return () => {
-      ignore = true
-    }
-  }, [id, session, notice])
-
   function update(event) {
     const { name, value } = event.target
     setForm((current) => ({ ...current, [name]: value }))
@@ -100,61 +77,78 @@ export default function ResourcePage() {
   }
 
   if (loading) {
-    return <p className="muted">Loading resource…</p>
+    return (
+      <section className={publicView ? 'resource-booking-page public-resource-booking' : 'resource-booking-page'}>
+        <div className="dashboard-grid">
+          {!publicView && <AssetSidebar />}
+          <main className="dashboard-main resource-booking-main"><p className="muted">Loading resource…</p></main>
+        </div>
+      </section>
+    )
   }
   if (!resource) {
-    return <Banner>{error || 'Resource not found'}</Banner>
+    return (
+      <section className={publicView ? 'resource-booking-page public-resource-booking' : 'resource-booking-page'}>
+        <div className="dashboard-grid">
+          {!publicView && <AssetSidebar />}
+          <main className="dashboard-main resource-booking-main"><Banner>{error || 'Resource not found'}</Banner></main>
+        </div>
+      </section>
+    )
   }
 
   return (
-    <section className="split">
-      <div>
-        <Link to="/" className="back">Catalog</Link>
-        <p className="eyebrow">{typeLabel(resource.type)}</p>
-        <h1>{resource.name}</h1>
-        <p className="meta">{resource.location} · capacity {resource.capacity}</p>
-        <p className="lede">{resource.description || 'No description yet.'}</p>
-        {!resource.active && <Banner>This resource is inactive and cannot be booked.</Banner>}
-        <h2 className="section-title">Upcoming</h2>
-        {!session && <p className="muted">Sign in to see who has it and to reserve a slot.</p>}
-        {session && schedule.length === 0 && <p className="muted">No upcoming confirmed bookings.</p>}
-        <ul className="list">
-          {schedule.map((item) => (
-            <li key={item.id}>
-              <strong>{formatWhen(item.startTime)} – {formatWhen(item.endTime)}</strong>
-              <span>{item.username ? `${item.username}${item.purpose ? ` · ${item.purpose}` : ''}` : 'Booked'}</span>
-            </li>
-          ))}
-        </ul>
+    <section className={publicView ? 'resource-booking-page public-resource-booking' : 'resource-booking-page'}>
+      <div className="dashboard-grid">
+        {!publicView && <AssetSidebar />}
+        <main className="dashboard-main resource-booking-main">
+          <div className="resource-booking-content">
+            <Link to={session ? '/dashboard' : '/'} className="back resource-back">{session ? 'Dashboard' : 'Home'}</Link>
+            <section className="resource-summary">
+              <p className="eyebrow">{typeLabel(resource.type)}</p>
+              <h1>{resource.name}</h1>
+              <p className="resource-summary-meta">{resource.location} · capacity {resource.capacity}</p>
+              <p className="resource-summary-description">{resource.description || 'No description yet.'}</p>
+              <p className="resource-summary-rate">
+                Rental Price: ₹{Number(resource.hourlyRate ?? 0).toFixed(2)} / hour
+              </p>
+              {!resource.active && <Banner>This resource is inactive and cannot be booked.</Banner>}
+            </section>
+            <section className="reservation-card">
+              <div className="reservation-card-heading">
+                <p className="eyebrow">Reservation details</p>
+                <h2>Reserve this resource</h2>
+                <p>Choose a start and end time for your booking.</p>
+              </div>
+              {!session && (
+                <p className="reservation-sign-in">Sign in to hold this resource. <Link to="/login" state={{ from: `/resources/${id}` }}>Sign in</Link></p>
+              )}
+              {session && (
+                <form onSubmit={submit} className="reservation-form">
+                  <label>
+                    Starts
+                    <input type="datetime-local" name="startTime" value={form.startTime} onChange={update} required />
+                  </label>
+                  <label>
+                    Ends
+                    <input type="datetime-local" name="endTime" value={form.endTime} onChange={update} required />
+                  </label>
+                  <label>
+                    Purpose
+                    <input name="purpose" value={form.purpose} onChange={update} maxLength={500} placeholder="Sprint planning" />
+                  </label>
+                  <p className="hint reservation-hint">End must be after the start, the slot cannot be in the past, and the booking can last at most 24 hours.</p>
+                  <Banner>{error}</Banner>
+                  <Banner kind="ok">{notice}</Banner>
+                  <button type="submit" className="button reservation-submit" disabled={saving || !resource.active}>
+                    {saving ? 'Booking…' : 'Confirm Booking'}
+                  </button>
+                </form>
+              )}
+            </section>
+          </div>
+        </main>
       </div>
-      <aside className="panel">
-        <h2>Reserve</h2>
-        {!session && (
-          <p>Sign in to hold this resource. <Link to="/login" state={{ from: `/resources/${id}` }}>Sign in</Link></p>
-        )}
-        {session && (
-          <form onSubmit={submit} className="stack">
-            <label>
-              Starts
-              <input type="datetime-local" name="startTime" value={form.startTime} onChange={update} required />
-            </label>
-            <label>
-              Ends
-              <input type="datetime-local" name="endTime" value={form.endTime} onChange={update} required />
-            </label>
-            <label>
-              Purpose
-              <input name="purpose" value={form.purpose} onChange={update} maxLength={500} placeholder="Sprint planning" />
-            </label>
-            <p className="hint">End must be after the start, the slot cannot be in the past, and the booking can last at most 24 hours.</p>
-            <Banner>{error}</Banner>
-            <Banner kind="ok">{notice}</Banner>
-            <button type="submit" className="button" disabled={saving || !resource.active}>
-              {saving ? 'Booking…' : 'Confirm booking'}
-            </button>
-          </form>
-        )}
-      </aside>
     </section>
   )
 }

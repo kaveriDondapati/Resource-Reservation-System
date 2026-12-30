@@ -9,6 +9,11 @@ export function typeLabel(value) {
   return RESOURCE_TYPES.find((type) => type.value === value)?.label ?? value
 }
 
+export function isLaptopResource(resource) {
+  const text = `${resource.name || ''} ${resource.description || ''}`.toLowerCase()
+  return text.includes('laptop') || text.includes('macbook') || text.includes('notebook')
+}
+
 export function formatWhen(value) {
   if (!value) {
     return ''

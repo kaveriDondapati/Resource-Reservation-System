@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from './api.js'
 
 const AuthContext = createContext(null)
@@ -31,17 +31,30 @@ export function AuthProvider({ children }) {
     return next
   }
 
-  async function register(username, password) {
+  async function register(account) {
     await api('/api/auth/register', {
       method: 'POST',
-      body: { username, password }
+      body: {
+        firstName: account.firstName,
+        lastName: account.lastName,
+        phone: account.phone,
+        email: account.email,
+        username: account.username,
+        password: account.password
+      }
     })
-    return login(username, password)
+    return login(account.username, account.password)
   }
 
   function logout() {
     commit(null)
   }
+
+  useEffect(() => {
+    const handleUnauthorized = () => commit(null)
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
+  }, [])
 
   const value = useMemo(() => ({
     session,

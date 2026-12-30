@@ -12,7 +12,8 @@ export async function api(path, { method = 'GET', body, token } = {}) {
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store'
     })
   } catch {
     throw new Error('Cannot reach the API gateway. Start it on port 8080, then try again.')
@@ -33,6 +34,9 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      window.dispatchEvent(new Event('auth:unauthorized'))
+    }
     const fieldText = data?.fields ? Object.values(data.fields).filter(Boolean).join(' ') : ''
     const message = fieldText
       || data?.message

@@ -43,6 +43,11 @@ public class ReservationController {
         return reservationBookingService.all();
     }
 
+    @GetMapping("/availability")
+    public List<Long> availability() {
+        return reservationBookingService.currentlyBookedResourceIds();
+    }
+
     @GetMapping("/resource/{resourceId}")
     public List<ReservationResponse> forResource(
             @PathVariable Long resourceId,

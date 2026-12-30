@@ -4,6 +4,7 @@ import com.demo.Resource_service.Entity.BookableResource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -15,6 +16,8 @@ public class ResourceResponse {
     private String location;
     private Integer capacity;
     private String description;
+    private String imageUrl;
+    private BigDecimal hourlyRate;
     private boolean active;
     private LocalDateTime createdAt;
 
@@ -26,6 +29,8 @@ public class ResourceResponse {
                 resource.getLocation(),
                 resource.getCapacity(),
                 resource.getDescription(),
+                resource.getImageUrl(),
+                resource.getHourlyRate() == null ? BigDecimal.ZERO : resource.getHourlyRate(),
                 resource.isActive(),
                 resource.getCreatedAt()
         );

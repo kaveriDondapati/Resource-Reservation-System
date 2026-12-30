@@ -7,13 +7,23 @@ import PasswordField from '../components/PasswordField.jsx'
 export default function RegisterPage() {
   const { register, session } = useAuth()
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    username: '',
+    password: ''
+  })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  function update(field) {
+    return (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
+  }
+
   if (session) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
 
   async function submit(event) {
@@ -21,8 +31,15 @@ export default function RegisterPage() {
     setSaving(true)
     setError('')
     try {
-      await register(username.trim(), password)
-      navigate('/', { replace: true })
+      await register({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        username: form.username.trim(),
+        password: form.password
+      })
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -36,13 +53,31 @@ export default function RegisterPage() {
       <p className="eyebrow">Join the desk</p>
       <h1>Create an account</h1>
       <form onSubmit={submit} className="stack">
+        <div className="name-row">
+          <label>
+            First name
+            <input value={form.firstName} onChange={update('firstName')} autoComplete="given-name" required maxLength={50} />
+          </label>
+          <label>
+            Last name
+            <input value={form.lastName} onChange={update('lastName')} autoComplete="family-name" required maxLength={50} />
+          </label>
+        </div>
+        <label>
+          Phone number
+          <input value={form.phone} onChange={update('phone')} autoComplete="tel" inputMode="tel" required pattern="\+?[0-9]{10,15}" title="Enter 10 to 15 digits" placeholder="9876543210" />
+        </label>
+        <label>
+          Email
+          <input value={form.email} onChange={update('email')} type="email" autoComplete="email" required maxLength={120} />
+        </label>
         <label>
           Username
-          <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required minLength={3} maxLength={50} />
+          <input value={form.username} onChange={update('username')} autoComplete="username" required minLength={3} maxLength={50} />
         </label>
         <PasswordField
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          value={form.password}
+          onChange={update('password')}
           autoComplete="new-password"
           required
           minLength={8}

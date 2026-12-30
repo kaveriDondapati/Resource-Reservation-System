@@ -81,6 +81,14 @@ public class ReservationBookingService {
     }
 
     @Transactional(readOnly = true)
+    public List<Long> currentlyBookedResourceIds() {
+        return reservationRepository.findCurrentlyBookedResourceIds(
+                ReservationStatus.CONFIRMED,
+                LocalDateTime.now()
+        );
+    }
+
+    @Transactional(readOnly = true)
     public List<ReservationResponse> forResource(Long resourceId, LocalDateTime from, LocalDateTime to) {
         JwtPrincipal principal = currentUser.require();
         return reservationRepository

@@ -31,19 +31,31 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         String username = request.getUsername().trim();
+        String email = request.getEmail().trim().toLowerCase();
         if (userRepo.existsByUsername(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken");
+        }
+        if (userRepo.existsByEmailIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
 
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setFirstName(request.getFirstName().trim());
+        user.setLastName(request.getLastName().trim());
+        user.setPhone(request.getPhone().trim());
+        user.setEmail(email);
         user.setRole(Role.USER);
         User saved = userRepo.save(user);
 
         return new RegisterResponse(
                 saved.getId(),
                 saved.getUsername(),
+                saved.getFirstName(),
+                saved.getLastName(),
+                saved.getPhone(),
+                saved.getEmail(),
                 saved.getRole().name(),
                 "Registered successfully"
         );

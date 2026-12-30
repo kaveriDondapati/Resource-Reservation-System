@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -39,6 +40,12 @@ public class BookableResource {
 
     @Column(length = 1000)
     private String description;
+
+    @Column(length = 1000)
+    private String imageUrl;
+
+    @Column(name = "hourly_rate", nullable = false, precision = 10, scale = 2)
+    private BigDecimal hourlyRate = BigDecimal.ZERO;
 
     @Column(nullable = false)
     private boolean active = true;

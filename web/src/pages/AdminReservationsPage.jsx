@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import Banner from '../components/Banner.jsx'
-import { formatWhen } from '../format.js'
+import BookingHistoryTable from '../components/BookingHistoryTable.jsx'
 
 export default function AdminReservationsPage() {
   const { session } = useAuth()
@@ -26,6 +26,7 @@ export default function AdminReservationsPage() {
   }, [session.token])
 
   async function cancel(id) {
+    if (!window.confirm('Cancel this booking?')) return
     setError('')
     try {
       await api(`/api/reservations/${id}/cancel`, { method: 'POST', token: session.token })
@@ -36,31 +37,18 @@ export default function AdminReservationsPage() {
   }
 
   return (
-    <section>
+    <section className="booking-history-page">
       <header className="page-head">
         <p className="eyebrow">Admin</p>
         <h1>All bookings</h1>
+        <p className="booking-history-subtitle">Review every user's booking history, dates, purposes and current status.</p>
       </header>
       <Banner>{error}</Banner>
       {loading && <p className="muted">Loading bookings…</p>}
       {!loading && rows.length === 0 && <p className="empty">No bookings yet.</p>}
-      <ul className="list rich">
-        {rows.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.resourceName}</strong>
-              <span>{item.username} · {formatWhen(item.startTime)} – {formatWhen(item.endTime)}</span>
-              {item.purpose && <span>{item.purpose}</span>}
-            </div>
-            <div className="row-actions">
-              <span className={item.status === 'CONFIRMED' ? 'pill confirmed' : 'pill muted'}>{item.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
-              {item.status === 'CONFIRMED' && (
-                <button type="button" className="ghost" onClick={() => cancel(item.id)}>Cancel</button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {!loading && rows.length > 0 && (
+        <BookingHistoryTable rows={rows} showUser onCancel={cancel} tableClassName="admin-booking-history-table" />
+      )}
     </section>
   )
 }

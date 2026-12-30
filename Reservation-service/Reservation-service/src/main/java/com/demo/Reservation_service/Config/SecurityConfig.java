@@ -34,6 +34,7 @@ public class SecurityConfig {
                                 writeJson(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reservations/availability").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reservations").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

@@ -2,6 +2,7 @@ package com.demo.Resource_service.Controller;
 
 import com.demo.Resource_service.Dto.ResourceRequest;
 import com.demo.Resource_service.Dto.ResourceResponse;
+import com.demo.Resource_service.Dto.HourlyRateRequest;
 import com.demo.Resource_service.Service.ResourceCatalogService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -48,9 +50,20 @@ public class ResourceController {
         return resourceCatalogService.update(id, request);
     }
 
+    @PatchMapping("/{id}/hourly-rate")
+    public ResourceResponse updateHourlyRate(@PathVariable Long id, @Valid @RequestBody HourlyRateRequest request) {
+        return resourceCatalogService.updateHourlyRate(id, request.getHourlyRate());
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deactivate(@PathVariable Long id) {
         resourceCatalogService.deactivate(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/permanent")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        resourceCatalogService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -12,4 +12,8 @@ public interface ResourceRepository extends JpaRepository<BookableResource, Long
     List<BookableResource> findAllByOrderByNameAsc();
 
     boolean existsByName(String name);
+
+    java.util.Optional<BookableResource> findByName(String name);
+
+    void deleteByNameIgnoreCase(String name);
 }

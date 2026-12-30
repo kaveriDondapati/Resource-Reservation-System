@@ -34,6 +34,10 @@ public class AdminSeeder implements CommandLineRunner {
         User admin = new User();
         admin.setUsername(username);
         admin.setPassword(passwordEncoder.encode(password));
+        admin.setFirstName("Admin");
+        admin.setLastName("User");
+        admin.setPhone("0000000000");
+        admin.setEmail("admin@localhost");
         admin.setRole(Role.ADMIN);
         userRepo.save(admin);
         log.info("Created default admin user '{}'", username);

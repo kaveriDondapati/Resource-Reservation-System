@@ -10,6 +10,8 @@ const emptyForm = {
   location: '',
   capacity: 1,
   description: '',
+  imageUrl: '',
+  hourlyRate: 0,
   active: true
 }
 
@@ -41,7 +43,7 @@ export default function AdminResourcesPage() {
     const { name, value, type, checked } = event.target
     setForm((current) => ({
       ...current,
-      [name]: type === 'checkbox' ? checked : name === 'capacity' ? Number(value) : value
+      [name]: type === 'checkbox' ? checked : name === 'capacity' || name === 'hourlyRate' ? Number(value) : value
     }))
   }
 
@@ -53,6 +55,8 @@ export default function AdminResourcesPage() {
       location: resource.location,
       capacity: resource.capacity,
       description: resource.description || '',
+      imageUrl: resource.imageUrl || '',
+      hourlyRate: resource.hourlyRate ?? 0,
       active: resource.active
     })
     setNotice('')
@@ -74,11 +78,15 @@ export default function AdminResourcesPage() {
       location: form.location.trim(),
       capacity: Number(form.capacity),
       description: form.description,
+      imageUrl: form.imageUrl.trim() || null,
+      hourlyRate: Number(form.hourlyRate),
       active: form.active
     }
     try {
       if (editingId) {
-        await api(`/api/resources/${editingId}`, { method: 'PUT', token: session.token, body })
+        const updated = await api(`/api/resources/${editingId}`, { method: 'PUT', token: session.token, body })
+        setRows((current) => current.map((resource) =>
+          resource.id === editingId ? updated : resource))
         setNotice('Resource updated.')
       } else {
         await api('/api/resources', { method: 'POST', token: session.token, body })
@@ -101,6 +109,22 @@ export default function AdminResourcesPage() {
     }
   }
 
+  async function deleteResource(resource) {
+    if (!window.confirm(`Delete "${resource.name}"? Existing reservation history will be preserved.`)) {
+      return
+    }
+    setError('')
+    setNotice('')
+    try {
+      await api(`/api/resources/${resource.id}/permanent`, { method: 'DELETE', token: session.token })
+      setRows((current) => current.filter((row) => row.id !== resource.id))
+      setNotice(`"${resource.name}" deleted.`)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <section className="split">
       <div>
@@ -113,13 +137,27 @@ export default function AdminResourcesPage() {
         <ul className="list rich">
           {rows.map((resource) => (
             <li key={resource.id}>
-              <div>
-                <strong>{resource.name}</strong>
-                <span>{typeLabel(resource.type)} · {resource.location} · {resource.capacity}</span>
+              <div className="admin-resource-summary">
+                <img
+                  src={resource.imageUrl || '/images/equipment.svg'}
+                  alt={resource.name}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null
+                    event.currentTarget.src = '/images/equipment.svg'
+                  }}
+                />
+                <div>
+                  <strong>{resource.name}</strong>
+                  <span>{typeLabel(resource.type)}</span>
+                  <p>{resource.description || 'No description yet.'}</p>
+                  <span>{resource.location} · capacity {resource.capacity}</span>
+                  <strong>Rental Price: ₹{Number(resource.hourlyRate ?? 0).toFixed(2)} / hour</strong>
+                </div>
               </div>
               <div className="row-actions">
                 <span className={resource.active ? 'pill active-status' : 'pill muted'}>{resource.active ? 'Active' : 'Inactive'}</span>
                 <button type="button" className="ghost" onClick={() => edit(resource)}>Edit</button>
+                <button type="button" className="ghost" onClick={() => deleteResource(resource)}>Delete</button>
                 {resource.active && (
                   <button type="button" className="ghost" onClick={() => deactivate(resource.id)}>Deactivate</button>
                 )}
@@ -154,6 +192,14 @@ export default function AdminResourcesPage() {
           <label>
             Description
             <textarea name="description" value={form.description} onChange={update} maxLength={1000} rows={3} />
+          </label>
+          <label>
+            Image URL
+            <input name="imageUrl" type="url" value={form.imageUrl} onChange={update} maxLength={1000} placeholder="https://..." />
+          </label>
+          <label>
+            Hourly rental price (₹)
+            <input name="hourlyRate" type="number" min="0" step="0.01" value={form.hourlyRate} onChange={update} required />
           </label>
           {editingId && (
             <label className="check">

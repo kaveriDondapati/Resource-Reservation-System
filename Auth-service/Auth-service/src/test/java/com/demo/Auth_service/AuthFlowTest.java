@@ -34,14 +34,18 @@ class AuthFlowTest {
 	void registerLoginAndReadProfile() throws Exception {
 		String username = "user" + System.currentTimeMillis();
 		String body = """
-				{"username":"%s","password":"Secret@12"}
-				""".formatted(username);
+				{"firstName":"Ada","lastName":"Lovelace","phone":"9876543210","email":"%s@example.com","username":"%s","password":"Secret@12"}
+				""".formatted(username, username);
 
 		mockMvc.perform(post("/api/auth/register")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(body))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.username").value(username))
+				.andExpect(jsonPath("$.firstName").value("Ada"))
+				.andExpect(jsonPath("$.lastName").value("Lovelace"))
+				.andExpect(jsonPath("$.phone").value("9876543210"))
+				.andExpect(jsonPath("$.email").value(username + "@example.com"))
 				.andExpect(jsonPath("$.role").value("USER"));
 
 		String token = mockMvc.perform(post("/api/auth/login")
